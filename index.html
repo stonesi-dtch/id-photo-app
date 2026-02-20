@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>證件相生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1976D2;
+            --primary-dark: #1565C0;
+            --bg: #F5F5F5;
+            --card: #FFFFFF;
+            --text: #333333;
+            --text-light: #666666;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .controls {
+            background: var(--card);
+            padding: 15px;
+            margin: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .control-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .color-options {
+            display: flex;
+            gap: 8px;
+        }
+
+        .color-option {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.active {
+            border-color: var(--primary);
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #E0E0E0;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle.active {
+            background: var(--primary);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle.active::after {
+            transform: translateX(24px);
+        }
+
+        .preview-container {
+            position: relative;
+            margin: 0 15px;
+            background: var(--card);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #previewImage {
+            max-width: 100%;
+            max-height: 60vh;
+            display: block;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .placeholder-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .guidance-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 240px;
+            height: 300px;
+            border: 3px dashed rgba(25, 118, 210, 0.6);
+            border-radius: 50% / 40% 40% 60% 60%;
+            pointer-events: none;
+            display: block;
+        }
+
+        .guidance-overlay.hidden {
+            display: none;
+        }
+
+        .guidance-text {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .actions {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card);
+            padding: 15px 20px;
+            display: flex;
+            gap: 10px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(25, 118, 210, 0.4);
+        }
+
+        .btn-secondary {
+            background: #E3F2FD;
+            color: var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: #BBDEFB;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .loading.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #E3F2FD;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 15px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        .loading-progress {
+            width: 200px;
+            height: 6px;
+            background: #E3F2FD;
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .tips {
+            background: #FFF3E0;
+            border-left: 4px solid #FF9800;
+            padding: 12px 15px;
+            margin: 15px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.85rem;
+            color: #E65100;
+        }
+
+        .tips strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .controls {
+                margin: 10px;
+                padding: 12px;
+            }
+            
+            .preview-container {
+                margin: 0 10px;
+            }
+            
+            .actions {
+                padding: 12px 15px;
+            }
+            
+            .btn {
+                padding: 12px 15px;
+                font-size: 0.85rem;
+            }
+            
+            .tips {
+                margin: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📷 證件相生成器</h1>
+        <p>符合入境處相片規格要求</p>
+    </div>
+
+    <div class="tips">
+        <strong>💡 拍攝小貼士：</strong>
+        • 背景簡單、光線充足<br>
+        • 面部正對鏡頭，眼睛睜開<br>
+        • 勿戴帽、勿戴墨鏡<br>
+        • 穿着深色衣服效果更好
+    </div>
+
+    <div class="controls">
+        <div class="control-row">
+            <div class="control-group">
+                <label>📐 證件尺寸</label>
+                <select id="sizeSelect">
+                    <option value="1200,1600">香港護照 (1200×1600)</option>
+                    <option value="600,800">中國簽證 (600×800)</option>
+                    <option value="600,600">美國簽證 (600×600)</option>
+                    <option value="600,800">泰國簽證 (600×800)</option>
+                    <option value="413,531">台灣入台證 (3.5×4.5cm)</option>
+                    <option value="413,531">美國護照 (413×531)</option>
+                    <option value="354,472">英國護照 (354×472)</option>
+                    <option value="275,354">印度簽證 (275×354)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>🎨 背景顏色</label>
+                <div class="color-options">
+                    <div class="color-option active" style="background: #FFFFFF;" data-color="#FFFFFF" title="白色"></div>
+                    <div class="color-option" style="background: #F5F5F5;" data-color="#F5F5F5" title="淺灰色"></div>
+                    <div class="color-option" style="background: #CFD8DC;" data-color="#CFD8DC" title="灰色"></div>
+                    <div class="color-option" style="background: #1E88E5;" data-color="#1E88E5" title="藍色"></div>
+                    <div class="color-option" style="background: #E53935;" data-color="#E53935" title="紅色"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-container" id="previewContainer">
+        <div class="placeholder" id="placeholder">
+            <div class="placeholder-icon">📸</div>
+            <p>點擊下方按鈕拍照或上傳相片</p>
+        </div>
+        <img id="previewImage" style="display: none;">
+        <div class="guidance-overlay" id="guidanceOverlay">
+            <div class="guidance-text">將面部置於框內，保持正中</div>
+        </div>
+        <div class="loading hidden" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text" id="loadingText">正在初始化...</div>
+            <div class="loading-progress hidden" id="progressContainer">
+                <div class="loading-progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="btn btn-primary" id="cameraBtn">📷 相機拍攝</button>
+        <button class="btn btn-secondary" id="uploadBtn">📁 上傳相片</button>
+        <button class="btn btn-primary" id="downloadBtn" disabled>⬇️ 下載</button>
+    </div>
+
+    <input type="file" id="fileInput" class="file-input" accept="image/*">
+    <input type="file" id="cameraInput" class="file-input" capture="environment">
+
+    <!-- 引入 imgly 背景移除庫 -->
+    <script type="module">
+        import imglyRemoveBackground from 'https://esm.sh/@imgly/background-removal@1.4.5';
+
+        // 狀態管理
+        const state = {
+            isProcessing: false,
+            backgroundColor: '#FFFFFF',
+            outputSize: { width: 1200, height: 1600 },
+            sourceImage: null,
+            processedBlob: null
+        };
+
+        // DOM 元素
+        const elements = {
+            previewImage: document.getElementById('previewImage'),
+            placeholder: document.getElementById('placeholder'),
+            loading: document.getElementById('loading'),
+            loadingText: document.getElementById('loadingText'),
+            progressContainer: document.getElementById('progressContainer'),
+            progressBar: document.getElementById('progressBar'),
+            guidanceOverlay: document.getElementById('guidanceOverlay'),
+            sizeSelect: document.getElementById('sizeSelect'),
+            cameraBtn: document.getElementById('cameraBtn'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            fileInput: document.getElementById('fileInput'),
+            cameraInput: document.getElementById('cameraInput')
+        };
+
+        // 顯示/隱藏 loading
+        function showLoading(text, showProgress = false) {
+            elements.loadingText.textContent = text;
+            elements.loading.classList.remove('hidden');
+            if (showProgress) {
+                elements.progressContainer.classList.remove('hidden');
+                elements.progressBar.style.width = '0%';
+            } else {
+                elements.progressContainer.classList.add('hidden');
+            }
+        }
+
+        function updateProgress(percent) {
+            elements.progressBar.style.width = percent + '%';
+        }
+
+        function hideLoading() {
+            elements.loading.classList.add('hidden');
+        }
+
+        // 處理圖片
+        async function processImage(imageSource) {
+            if (state.isProcessing) return;
+            state.isProcessing = true;
+            state.sourceImage = imageSource;
+            
+            showLoading('正在移除背景...\n呢一步需要幾秒鐘', true);
+            updateProgress(20);
+
+            try {
+                // 使用 imgly 移除背景
+                const blob = await imglyRemoveBackground(imageSource, {
+                    progress: (key, current, total) => {
+                        // 進度 20% -> 80%
+                        const percent = 20 + Math.round((current / total) * 60);
+                        updateProgress(percent);
+                    },
+                    output: {
+                        format: 'png',
+                        quality: 1
+                    }
+                });
+
+                updateProgress(85);
+
+                // 載入移除背景後的圖片
+                const img = new Image();
+                img.onload = async () => {
+                    showLoading('正在裁剪同調整尺寸...', true);
+                    updateProgress(90);
+                    
+                    // 創建輸出 canvas
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // 獲取輸出尺寸
+                    const sizeValue = elements.sizeSelect.value;
+                    let outputWidth, outputHeight;
+                    if (sizeValue === 'custom') {
+                        outputWidth = 1200;
+                        outputHeight = 1600;
+                    } else {
+                        [outputWidth, outputHeight] = sizeValue.split(',').map(Number);
+                    }
+                    
+                    // 面部偵測（使用簡單的中心化方法）
+                    const faceArea = detectFaceArea(img);
+                    
+                    // 計算裁剪區域
+                    const { cropX, cropY, cropWidth, cropHeight } = calculateCrop(
+                        img.width, img.height, faceArea, outputWidth, outputHeight
+                    );
+                    
+                    canvas.width = outputWidth;
+                    canvas.height = outputHeight;
+                    
+                    // 填充背景色
+                    ctx.fillStyle = state.backgroundColor;
+                    ctx.fillRect(0, 0, outputWidth, outputHeight);
+                    
+                    // 繪製裁剪後的圖片
+                    ctx.drawImage(
+                        img,
+                        cropX, cropY, cropWidth, cropHeight,
+                        0, 0, outputWidth, outputHeight
+                    );
+                    
+                    updateProgress(100);
+                    
+                    // 轉換為 JPEG
+                    canvas.toBlob((jpegBlob) => {
+                        state.processedBlob = jpegBlob;
+                        
+                        // 顯示預覽
+                        const url = URL.createObjectURL(jpegBlob);
+                        elements.previewImage.src = url;
+                        elements.previewImage.style.display = 'block';
+                        elements.placeholder.style.display = 'none';
+                        elements.guidanceOverlay.classList.add('hidden');
+                        elements.downloadBtn.disabled = false;
+                        
+                        hideLoading();
+                        state.isProcessing = false;
+                    }, 'image/jpeg', 0.92);
+                };
+                
+                img.src = URL.createObjectURL(blob);
+                
+            } catch (error) {
+                console.error('處理失敗:', error);
+                hideLoading();
+                state.isProcessing = false;
+                alert('處理失敗，請重試或使用另一張相片');
+            }
+        }
+
+        // 簡單的面部區域偵測（基於圖片中心）
+        function detectFaceArea(img) {
+            // 假設面部在圖片中心區域
+            const centerX = img.width / 2;
+            const centerY = img.height / 2;
+            const faceSize = Math.min(img.width, img.height) * 0.4;
+            
+            return {
+                x: centerX - faceSize / 2,
+                y: centerY - faceSize * 0.6, // 面部偏上
+                width: faceSize,
+                height: faceSize
+            };
+        }
+
+        // 計算裁剪區域
+        function calculateCrop(imgWidth, imgHeight, faceArea, outputWidth, outputHeight) {
+            const targetRatio = outputWidth / outputHeight;
+            
+            // 確保面部在裁剪區域內
+            let cropWidth, cropHeight, cropX, cropY;
+            
+            if (imgWidth / imgHeight > targetRatio) {
+                // 圖片較寬
+                cropHeight = imgHeight;
+                cropWidth = cropHeight * targetRatio;
+            } else {
+                // 圖片較高
+                cropWidth = imgWidth;
+                cropHeight = cropWidth / targetRatio;
+            }
+            
+            // 以面部中心為基礎計算裁剪位置
+            const faceCenterX = faceArea.x + faceArea.width / 2;
+            const faceCenterY = faceArea.y + faceArea.height * 0.4; // 眼睛位置偏上
+            
+            cropX = faceCenterX - cropWidth / 2;
+            cropY = faceCenterY - cropHeight * 0.35; // 下顎到頭頂的距離
+            
+            // 邊界檢查
+            if (cropX < 0) cropX = 0;
+            if (cropY < 0) cropY = 0;
+            if (cropX + cropWidth > imgWidth) cropX = imgWidth - cropWidth;
+            if (cropY + cropHeight > imgHeight) cropY = imgHeight - cropHeight;
+            
+            return {
+                cropX: Math.max(0, cropX),
+                cropY: Math.max(0, cropY),
+                cropWidth: Math.min(cropWidth, imgWidth),
+                cropHeight: Math.min(cropHeight, imgHeight)
+            };
+        }
+
+        // 下載相片
+        function downloadPhoto() {
+            if (!state.processedBlob) return;
+            
+            const link = document.createElement('a');
+            const sizeName = elements.sizeSelect.options[elements.sizeSelect.selectedIndex].text.split(' ')[0];
+            link.download = `證件相_${sizeName}_${Date.now()}.jpg`;
+            link.href = URL.createObjectURL(state.processedBlob);
+            link.click();
+        }
+
+        // 處理文件輸入
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    processImage(img);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 相機拍攝
+        elements.cameraBtn.addEventListener('click', () => {
+            elements.cameraInput.click();
+        });
+
+        // 上傳相片
+        elements.uploadBtn.addEventListener('click', () => {
+            elements.fileInput.click();
+        });
+
+        // 文件輸入變更
+        elements.fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // 相機輸入變更
+        elements.cameraInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // 下載按鈕
+        elements.downloadBtn.addEventListener('click', downloadPhoto);
+
+        // 背景顏色選擇
+        document.querySelectorAll('.color-option').forEach(option => {
+            option.addEventListener('click', () => {
+                document.querySelectorAll('.color-option').forEach(o => o.classList.remove('active'));
+                option.classList.add('active');
+                state.backgroundColor = option.dataset.color;
+                
+                // 重新處理（如果已有圖片）
+                if (state.sourceImage) {
+                    processImage(state.sourceImage);
+                }
+            });
+        });
+
+        // 尺寸選擇變更
+        elements.sizeSelect.addEventListener('change', () => {
+            if (state.sourceImage) {
+                processImage(state.sourceImage);
+            }
+        });
+
+        // 初始化完成
+        showLoading('準備就緒！上傳或拍攝相片開始', false);
+        setTimeout(hideLoading, 500);
+    </script>
+</body>
+</html>
